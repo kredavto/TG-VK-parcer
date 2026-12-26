@@ -706,6 +706,7 @@ class Service:
                 bot_username=self.cfg.telegram_bot_username,
                 members=getattr(self.cfg, "telegram_members", True),
                 members_scan=getattr(self.cfg, "telegram_members_scan", 20000),
+                participants_seconds=getattr(self.cfg, "telegram_participants_seconds", 900),
                 reactions_scan=getattr(self.cfg, "telegram_reactions_scan", 2000),
                 bios_scan=getattr(self.cfg, "telegram_bios_scan", 0),
                 global_search=getattr(self.cfg, "telegram_global_search", True),

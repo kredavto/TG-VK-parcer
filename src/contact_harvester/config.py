@@ -79,6 +79,12 @@ class Config:
     telegram_members_scan: int = field(
         default_factory=lambda: _int_or_none(_env("CH_TG_MEMBERS_SCAN")) or 40000
     )
+    #: Сколько секунд тратить на постраничное чтение списка участников.
+    #: У канала-рассылки список подписчиков читает только бот-администратор,
+    #: запросов там сотни — поэтому бюджет настраивается.
+    telegram_participants_seconds: int = field(
+        default_factory=lambda: _int_env_or("CH_TG_PARTICIPANTS_SECONDS", 900)
+    )
     #: Сколько сообщений проверять на списки реакций и голосов в опросах (0 — не проверять).
     telegram_reactions_scan: int = field(
         default_factory=lambda: _int_env_or("CH_TG_REACTIONS_SCAN", 8000)

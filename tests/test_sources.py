@@ -2024,3 +2024,36 @@ class TestTelegramChannelCoverage:
         # Сколько запросов делаем — настраивается (CH_TG_SEARCH_QUERIES).
         assert len(queries[: source._search_query_limit]) <= source._search_query_limit
 
+
+class TestParticipantsBudget:
+    """Бюджет времени на чтение списка участников настраивается."""
+
+    def test_participants_seconds_from_constructor(self):
+        source = TelegramMTProtoSource(api_id=1, api_hash="x", participants_seconds=3600)
+        assert source._participants_seconds == 3600
+
+    def test_participants_seconds_has_floor(self):
+        """Слишком малый бюджет игнорируется: иначе цикл выродится в нулевой."""
+        source = TelegramMTProtoSource(api_id=1, api_hash="x", participants_seconds=1)
+        assert source._participants_seconds >= 60
+
+    def test_fetch_participants_respects_instance_budget(self):
+        """Дедлайн чтения списка берётся из настройки, а не из константы."""
+        import asyncio
+        from types import SimpleNamespace
+
+        class FakeClient:
+            def get_input_entity(self, chat):
+                return chat
+
+            def __call__(self, *args, **kwargs):
+                raise AssertionError("запрос не должен уходить при исчерпанном бюджете")
+
+        source = object.__new__(TelegramMTProtoSource)
+        source._participants_seconds = 0
+        source._flood_wait_budget = 0
+        source._flood_wait_spent = 0
+        source.notes = []
+        source._client = FakeClient()
+
+        assert asyncio.run(source._fetch_participants(SimpleNamespace(), 100)) == []

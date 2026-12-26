@@ -385,6 +385,7 @@ class TelegramMTProtoSource(BaseSource):
         bot_username: str = "@kontakty_VK_bot",
         members: bool = True,
         members_scan: int = 20000,
+        participants_seconds: int = PARTICIPANTS_SECONDS,
         reactions_scan: int = 2000,
         bios_scan: int = 0,
         global_search: bool = True,
@@ -451,6 +452,10 @@ class TelegramMTProtoSource(BaseSource):
         # просматривать ради авторов, когда список участников скрыт.
         self._members = bool(members)
         self._members_scan = max(0, int(members_scan))
+        # Бюджет времени на постраничное чтение списка участников.
+        # Список подписчиков канала читает только бот-администратор,
+        # а запросов там сотни — жёсткий лимит обрезал бы список.
+        self._participants_seconds = max(60, int(participants_seconds))
         # Сколько сообщений проверять на списки реакций и голосов в опросах.
         self._reactions_scan = max(0, int(reactions_scan))
         # Сколько профилей участников читать ради описаний (0 — не читать).
@@ -2062,7 +2067,7 @@ class TelegramMTProtoSource(BaseSource):
             logger.info("Список участников недоступен: %s", exc)
             return []
         offset = 0
-        deadline = time.monotonic() + PARTICIPANTS_SECONDS
+        deadline = time.monotonic() + getattr(self, "_participants_seconds", PARTICIPANTS_SECONDS)
         while offset < limit and time.monotonic() < deadline:
             try:
                 result = await self._client(
@@ -2709,7 +2714,7 @@ class TelegramMTProtoSource(BaseSource):
 
         users: list[object] = []
         offset = 0
-        deadline = time.monotonic() + PARTICIPANTS_SECONDS
+        deadline = time.monotonic() + getattr(self, "_participants_seconds", PARTICIPANTS_SECONDS)
         while offset < limit and time.monotonic() < deadline:
             try:
                 result = await client(
