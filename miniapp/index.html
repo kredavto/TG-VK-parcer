@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TG&VK Parser — контакты</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #17212b;
+    --bg-soft: #1f2c3a;
+    --card: #202b36;
+    --text: #f5f5f5;
+    --muted: #8fa3b8;
+    --accent: #40a7e3;
+    --green: #3fb27f;
+    --red: #e0645b;
+    --line: #2b3a49;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: 16px 14px 32px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; flex: 0 0 auto;
+    background: linear-gradient(135deg, #40a7e3, #2c7fb8); display: grid; place-items: center;
+    font-size: 21px; }
+  h1 { font-size: 18px; margin: 0 0 2px; font-weight: 700; }
+  .sub { font-size: 12.5px; color: var(--muted); margin: 0; }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; }
+  .stat .n { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+  .stat .t { font-size: 11.5px; color: var(--muted); margin-top: 3px; text-transform: uppercase;
+    letter-spacing: 0.4px; }
+  section { margin-bottom: 20px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted);
+    margin: 0 0 9px; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px;
+    font-size: 13.5px; }
+  .row .r { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .c { font-weight: 600; white-space: nowrap; }
+  .bar { height: 5px; border-radius: 3px; background: var(--accent); margin-top: 6px; opacity: .8; }
+  .barwrap { background: var(--bg-soft); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .tools { display: flex; gap: 8px; margin-bottom: 10px; align-items: stretch; }
+  input[type=search], input[type=text], input[type=number] { flex: 1; background: var(--card);
+    border: 1px solid var(--line); color: var(--text); border-radius: 11px; padding: 11px 13px;
+    font-size: 14px; outline: none; min-width: 0; }
+  input:focus { border-color: var(--accent); }
+  input[type=number] { flex: 0 0 92px; }
+  select { background: var(--card); border: 1px solid var(--line); color: var(--text);
+    border-radius: 11px; padding: 11px 12px; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .4px;
+    color: var(--muted); padding: 8px 6px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  td { padding: 9px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.val { font-weight: 600; word-break: break-word; }
+  td.src { color: var(--muted); font-size: 11.5px; max-width: 190px; }
+  .tag { display: inline-block; font-size: 10.5px; padding: 2px 7px; border-radius: 6px;
+    background: var(--bg-soft); color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
+  .btn { display: block; width: 100%; text-align: center; padding: 13px; border-radius: 12px;
+    background: var(--accent); color: #fff; font-weight: 600; font-size: 14.5px; text-decoration: none;
+    margin-bottom: 9px; border: none; cursor: pointer; font-family: inherit; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .btn.green { background: var(--green); }
+  .btn.red { background: var(--red); }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .btn.off { opacity: .45; pointer-events: none; }
+  .btn.ok { background: var(--green); }
+  .btn.bad { background: var(--red); }
+  .btn.inline { display: inline-block; width: auto; margin: 0; padding: 11px 14px; font-size: 13.5px;
+    white-space: nowrap; }
+  .downloads { display: flex; gap: 8px; flex-wrap: wrap; }
+  .downloads .btn { flex: 1 1 160px; margin-bottom: 9px; }
+  .muted { color: var(--muted); font-size: 12px; text-align: center; margin-top: 6px; }
+  .note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 2px 0 10px; }
+  .empty { padding: 26px; text-align: center; color: var(--muted); font-size: 13px; }
+  .lock { padding: 30px 20px; text-align: center; }
+  .lock .ico { font-size: 34px; margin-bottom: 10px; }
+  .lock p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .target { display: flex; align-items: center; gap: 8px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
+    font-size: 13px; }
+  .target .kind { font-size: 10.5px; padding: 2px 7px; border-radius: 6px; background: var(--bg-soft);
+    color: var(--muted); text-transform: uppercase; letter-spacing: .3px; flex: 0 0 auto; }
+  .target .link { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .target .del { flex: 0 0 auto; background: none; border: none; color: var(--muted);
+    font-size: 18px; line-height: 1; cursor: pointer; padding: 2px 6px; }
+  .status { font-size: 12.5px; padding: 9px 12px; border-radius: 10px; margin-bottom: 10px;
+    background: var(--bg-soft); color: var(--muted); line-height: 1.45; }
+  .status.ok { color: var(--green); }
+  .status.err { color: var(--red); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">◎</div>
+  <div>
+    <h1>TG&amp;VK Parser</h1>
+    <p class="sub" id="stamp">загрузка…</p>
+  </div>
+</header>
+
+<div id="gate" style="display:none">
+  <div class="lock">
+    <div class="ico">🔒</div>
+    <div id="gateText">Откройте приложение по ссылке из бота — в ней ключ доступа.</div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <div class="cards" id="cards"></div>
+  <p class="muted" id="scopeNote"></p>
+
+  <section id="collectSection">
+    <h2>Сбор контактов</h2>
+    <div class="status" id="serverStatus">Проверяю сервер сбора…</div>
+
+    <div class="tools">
+      <input type="text" id="apiBase" value="http://127.0.0.1:8899"
+             placeholder="http://127.0.0.1:8899" autocomplete="off" spellcheck="false">
+      <button class="btn inline" id="apiConnect">⟳ Подключить</button>
+    </div>
+
+    <p class="note" id="connectHint"></p>
+    <button class="btn inline ghost" id="openLocal" style="display:none">Открыть на сервере сбора</button>
+    <p class="note">Адрес сервера сбора подставляется сам: если Mini App открыта прямо
+      на сервере (например, по кнопке «Контакты» в боте), страница и API работают по
+      одному адресу и подключаться вручную не нужно. Если открыта публичная страница —
+      приложение ищет сервер в локальной сети и в https-туннеле; введённый адрес
+      запоминается, кнопка «Подключить» перебирает варианты сама.
+      В локальной сети адрес выглядит как
+      <code>http://&lt;IP компьютера&gt;:8899/?key=…</code>.</p>
+
+    <p class="note">Добавьте канал/чат Telegram или сообщество VK — их контакты попадут
+      в общую базу, а после парсинга — в выгрузку последнего прогона.</p>
+
+    <div class="tools">
+      <input type="text" id="tgLink" placeholder="Канал или чат: @name, t.me/name, https://t.me/name">
+      <button class="btn inline" id="addTg">Добавить ТГ канал/чат</button>
+    </div>
+
+    <div class="tools">
+      <input type="text" id="vkLink" placeholder="Сообщество: vk.com/club1, durov, public123">
+      <button class="btn inline ghost" id="addVk">Добавить VK-сообщество</button>
+    </div>
+
+    <div id="targetList"></div>
+
+    <div class="tools">
+      <input type="number" id="limit" value="300" min="10" max="3000" step="10"
+             title="Сколько сообщений читать из каждого источника">
+      <button class="btn inline green" id="startCollect">Начать парсинг</button>
+    </div>
+
+    <p class="muted" id="collectStatus"></p>
+    <p class="muted" id="collectErrors"></p>
+    <p class="muted" id="collectNotes"></p>
+    <p class="muted" id="appVersion"></p>
+    <button class="btn inline ghost" id="reloadApp" style="display:none">Обновить приложение</button>
+  </section>
+
+  <section id="exportSection">
+    <h2>Выгрузка контактов</h2>
+    <p class="note" id="exportHint">Файл придёт в чат с ботом — на то устройство, где нажали кнопку.</p>
+    <div class="downloads">
+      <button class="btn" id="sendCsv">📲 Прислать в Telegram (CSV)</button>
+      <button class="btn green" id="sendXlsx">📲 Прислать в Telegram (XLSX)</button>
+    </div>
+    <p class="muted" id="exportStatus"></p>
+    <p class="muted" id="exportDirect"></p>
+  </section>
+
+  <section>
+    <h2>Источники</h2>
+    <div id="platforms"></div>
+  </section>
+
+  <section>
+    <h2>Покрытие подписчиков</h2>
+    <div id="coverage"></div>
+  </section>
+
+  <section>
+    <h2>Чаты и сообщества</h2>
+    <div id="chats"></div>
+  </section>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const KIND_RU = {
+  phone: 'телефон', email: 'почта', telegram: 'telegram', telegram_id: 'telegram id',
+  vk: 'vk', website: 'сайт', messenger: 'мессенджер', username: 'ник'
+};
+
+/* Адрес сервера сбора по умолчанию: компьютер, где запущен serve_miniapp.py.
+   Поле остаётся редактируемым — введённый адрес запоминается в localStorage. */
+const DEFAULT_API_BASE = 'http://127.0.0.1:8899';
+const DISCOVERY_TOPIC = 'ch-3d19174f826c5859';
+/* Каналы, где компьютер публикует живой адрес сервера сбора. Основной ntfy.sh
+   с машины разработчика недоступен (TLS-рукопожатие режется), поэтому рабочее
+   зеркало стоит первым: компьютер шлёт туда адрес, телефон читает его оттуда.
+   Каналы опрашиваются по очереди — если один не отвечает, берётся следующий. */
+const DISCOVERY_SERVERS = ['https://ntfy.nerdvpn.de', 'https://ntfy.sh'];
+/* Постоянный адрес сервера сбора. Имя зарезервировано в аккаунте serveo, поэтому
+   адрес не меняется при перезапусках туннеля. Каналы публикации могут молчать
+   (ntfy.sh периодически не отвечает), а этот адрес всегда один и тот же — как
+   запасной вариант подключения он стоит сразу после адреса самой страницы. */
+const PERMANENT_API_BASE = 'https://contactharvester.serveousercontent.com';
+/* Версия страницы: Telegram кэширует Mini App, поэтому по ней видно, свежая
+   ли страница открыта на телефоне. Сервер отдаёт свою версию в /api/status —
+   если они разошлись, приложение предлагает обновиться. */
+const APP_VERSION = '3.14';
+
+let DATA = null;
+let SERVER = null;          // ответ /api/status
+let TARGETS = {tg: [], vk: []};
+let APP_KEY = '';           // ключ доступа: он же токен сервера сбора
+let DISCOVERED = '';        // живой адрес туннеля из канала публикации
+let DISCOVERED_LIST = [];   // все адреса из каналов: свежие первыми
+let DISCOVERY_STATUS = '';  // что ответил канал — для подсказки
+let LAST_ATTEMPTS = [];     // какие адреса пробовали при подключении
+let WATCHING = false;       // уже следим за фоновым парсингом
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+
+/* Склонение числа: «1 контакт», «2 контакта», «5 контактов». */
+function plural(n, one, few, many) {
+  const abs = Math.abs(Math.round(Number(n) || 0)) % 100;
+  const last = abs % 10;
+  if (abs > 10 && abs < 20) return many;
+  if (last === 1) return one;
+  if (last > 1 && last < 5) return few;
+  return many;
+}
+
+/* Подсказка под кнопками выгрузки: только цифры последнего парсинга.
+   В файл попадает последний прогон, поэтому и подсказка говорит о нём.
+   Накопленную базу (SERVER.contacts / totals) здесь не показываем никогда:
+   это другой срез, и его цифры вводили в заблуждение. Если сервер не отдал
+   счётчики файла — пишем без чисел, а не подставляем базу. */
+function renderExportHint(server) {
+  const node = document.getElementById('exportHint');
+  if (!node) return;
+  const info = (server && server.export) || null;
+  const tail = ' Выберите формат — бот пришлёт файл в чат, на это устройство.';
+  if (!info || typeof info.contacts !== 'number' || typeof info.sources !== 'number') {
+    node.textContent = 'Готово к выгрузке: контакты последнего парсинга.' + tail;
+    return;
+  }
+  if (info.contacts === 0) {
+    node.textContent = 'В последнем парсинге нет контактов для выгрузки — ' +
+      'запустите сбор, и файл появится.';
+    return;
+  }
+  const links = typeof info.links === 'number' ? info.links : 0;
+  node.textContent = 'Готово к выгрузке: ' + info.contacts + ' ' +
+    plural(info.contacts, 'контакт', 'контакта', 'контактов') + ' из ' +
+    info.sources + ' ' +
+    plural(info.sources, 'источника', 'источников', 'источников') +
+    (links ? ' (включая ' + links + ' ' + plural(links, 'ссылку', 'ссылки', 'ссылок') + ')' : '') +
+    ' — это последний парсинг.' + tail;
+}
+
+/* --- Ключ доступа: параметр ?key= (или ?startapp=) в адресе страницы --- */
+function readKey() {
+  const params = new URLSearchParams(location.search);
+  const direct = params.get('key') || params.get('startapp');
+  if (direct) return direct.trim();
+  try {
+    const init = JSON.parse(decodeURIComponent(location.hash.split('tgWebAppData=')[1] || 'null'));
+    const raw = init && init.start_param;
+    if (raw) return decodeURIComponent(raw).trim();
+  } catch (e) { /* параметра нет */ }
+  return '';
+}
+
+/* --- Расшифровка AES-256-GCM через WebCrypto --- */
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function decryptContainer(container, passphrase) {
+  const salt = b64ToBytes(container.salt);
+  const iv = b64ToBytes(container.iv);
+  const data = b64ToBytes(container.data);
+  const iterations = container.iterations || 150000;
+
+  const baseKey = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']
+  );
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['decrypt']
+  );
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data);
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+/* --- Дашборд: результат последнего парсинга ------------------------------
+   Пока парсинг не запускался, показываем накопленные данные из снимка. */
+function dashboard() {
+  const last = SERVER && SERVER.last_run ? SERVER.last_run : null;
+  if (last && (last.items || 0) > 0) {
+    return {
+      scope: 'last',
+      stats: {
+        contacts: last.contacts || 0,
+        sources: last.sources || 0,
+        items: last.items || 0,
+        links: last.links || 0
+      },
+      by_platform: last.by_platform || [],
+      top_chats: last.top_chats || [],
+      coverage: last.coverage || []
+    };
+  }
+  if (!DATA) {
+    /* Снимка нет (http без TLS) — накопленные цифры берём у сервера сбора. */
+    const totals = (SERVER && SERVER.totals) || {};
+    return {
+      scope: 'total',
+      stats: {
+        contacts: totals.contacts || 0,
+        sources: totals.sources || 0,
+        items: totals.items || 0,
+        links: totals.links || 0
+      },
+      by_platform: [],
+      top_chats: [],
+      coverage: []
+    };
+  }
+  return {
+    scope: 'total',
+    stats: DATA.stats,
+    by_platform: DATA.by_platform || [],
+    top_chats: DATA.top_chats || [],
+    coverage: DATA.coverage || []
+  };
+}
+
+/* --- Рендер снимка --- */
+function renderStats() {
+  const view = dashboard();
+  const s = view.stats;
+  document.getElementById('cards').innerHTML = [
+    ['Контактов', s.contacts], ['Источников', s.sources],
+    ['Сообщений', s.items], ['Привязок', s.links]
+  ].map(([t, n]) => `<div class="stat"><div class="n">${n}</div><div class="t">${t}</div></div>`).join('');
+  const note = document.getElementById('scopeNote');
+  if (note) {
+    note.textContent = view.scope === 'last'
+      ? 'Показаны результаты последнего парсинга'
+      : 'Показаны накопленные данные — запустите парсинг, чтобы увидеть результат последнего запуска';
+  }
+  const stamp = document.getElementById('stamp');
+  if (stamp && view.scope === 'last') {
+    stamp.textContent = 'последний парсинг: ' + s.contacts + ' контактов из ' + s.sources + ' источников';
+  }
+}
+
+function renderPlatforms() {
+  const rows = dashboard().by_platform;
+  const node = document.getElementById('platforms');
+  if (!rows.length) {
+    node.innerHTML = '<div class="empty">Источников пока нет</div>';
+    return;
+  }
+  const max = Math.max(...rows.map(p => p.count));
+  node.innerHTML = rows.map(p => `
+    <div class="row"><span class="r">${esc(p.platform)}</span><span class="c">${p.count}</span></div>
+    <div class="barwrap"><div class="bar" style="width:${Math.round(p.count / max * 100)}%"></div></div>
+  `).join('');
+}
+
+function renderCoverage() {
+  const rows = dashboard().coverage || [];
+  const node = document.getElementById('coverage');
+  if (!node) return;
+  if (!rows.length) {
+    node.innerHTML = '<div class="empty">Данных пока нет</div>';
+    return;
+  }
+  node.innerHTML = rows.map(c => `
+    <div class="row"><span class="r">${esc(c.title || c.key)}</span><span class="c">${c.found} из ${c.total} · ${c.percent}%</span></div>
+    <div class="barwrap"><div class="bar" style="width:${Math.min(100, c.percent)}%"></div></div>
+  `).join('');
+}
+
+function renderChats() {
+  const rows = dashboard().top_chats;
+  const node = document.getElementById('chats');
+  if (!rows.length) {
+    node.innerHTML = '<div class="empty">Чатов пока нет</div>';
+    return;
+  }
+  const max = Math.max(...rows.map(c => c.count));
+  node.innerHTML = rows.map(c => `
+    <div class="row"><span class="r">${esc(c.title)}</span><span class="c">${c.count}</span></div>
+    <div class="barwrap"><div class="bar" style="width:${Math.round(c.count / max * 100)}%"></div></div>
+  `).join('');
+}
+
+/* --- Выгрузка контактов: файл собирает сервер сбора -------------------- */
+function downloadBlob(name, blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+/* --- Сервер сбора ------------------------------------------------------ */
+function apiBase() {
+  const value = (document.getElementById('apiBase').value || DEFAULT_API_BASE).trim();
+  return value.replace(/\/+$/, '');
+}
+
+async function api(path, options = {}) {
+  /* Content-Type ставим только когда есть тело: лишний заголовок на GET
+     заставляет браузер делать предварительный OPTIONS-запрос. */
+  const headers = Object.assign({}, options.headers || {});
+  if (options.body !== undefined && options.body !== null) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (APP_KEY) headers['X-Token'] = APP_KEY;
+  const response = await fetch(apiBase() + path, Object.assign({}, options, {headers}));
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return response.json();
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/* Ответ нужен быстро: зависший запрос лучше повторить, чем ждать его вечно. */
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error('нет ответа за ' + Math.round(ms / 1000) + ' с')), ms);
+    promise.then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
+/* Версия страницы: показываем её рядом с кнопкой парсинга, чтобы было видно,
+   обновилась ли страница на телефоне, и предлагаем обновиться, если сервер
+   отдаёт более новую версию. */
+function checkVersion(server) {
+  const note = document.getElementById('appVersion');
+  const button = document.getElementById('reloadApp');
+  if (!note) return;
+  const serverVersion = server && server.app_version ? String(server.app_version) : '';
+  const stale = !!serverVersion && serverVersion !== APP_VERSION;
+  note.textContent = 'версия приложения ' + APP_VERSION +
+    (serverVersion && !stale ? '' : serverVersion ? ' · на сервере ' + serverVersion : '');
+  if (button) {
+    button.style.display = stale ? 'inline-block' : 'none';
+    button.onclick = reloadApp;
+  }
+}
+
+function reloadApp() {
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set('v', String(Date.now()));
+    location.replace(url.toString());
+  } catch (e) {
+    location.reload();
+  }
+}
+
+function setServerStatus(text, kind) {
+  const node = document.getElementById('serverStatus');
+  node.textContent = text;
+  node.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+/* --- Подключение к серверу сбора --------------------------------------- */
+function isLocalHost(host) {
+  return /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(host || '');
+}
+
+/* Адреса сервера сбора: публичный https-туннель (если он запущен) и адреса
+   в локальной сети из зашифрованного снимка. На телефоне 127.0.0.1 — это сам
+   телефон, а не компьютер с сервером. Первый в списке — адрес самой страницы:
+   когда приложение открыто прямо на сервере сбора (например, по кнопке меню
+   бота), страница и API на одном origin и ходить больше никуда не нужно. */
+function knownHosts() {
+  const hosts = [];
+  const origin = location.origin || '';
+  if (/^https?:\/\//i.test(origin)) hosts.push(origin);
+  /* Постоянный адрес: имя зарезервировано, он не меняется. Ставим его сразу
+     после адреса страницы — он рабочий, пока жив туннель, и не зависит от
+     каналов публикации. */
+  if (PERMANENT_API_BASE && !hosts.includes(PERMANENT_API_BASE)) hosts.push(PERMANENT_API_BASE);
+  if (DISCOVERED) hosts.push(DISCOVERED);
+  /* Все адреса из каналов: они могут отставать друг от друга, а живой
+     ровно один — пробуем по очереди. */
+  if (Array.isArray(DISCOVERED_LIST)) {
+    DISCOVERED_LIST.forEach(host => {
+      const clean = String(host || '').replace(/\/+$/, '');
+      if (clean && !hosts.includes(clean)) hosts.push(clean);
+    });
+  }
+  const tunnel = SERVER && SERVER.tunnel ? String(SERVER.tunnel).replace(/\/+$/, '') : '';
+  if (tunnel) hosts.push(tunnel);
+  const fromSnapshot = DATA && Array.isArray(DATA.hosts) ? DATA.hosts : [];
+  fromSnapshot.slice(0, 3).forEach(host => {
+    const clean = String(host).replace(/\/+$/, '');
+    if (clean && !hosts.includes(clean)) hosts.push(clean);
+  });
+  return hosts.filter(host => /^https?:\/\//i.test(host));
+}
+
+/* Адреса, с которыми сервер сбора уже отвечал. Туннель меняет домен каждые
+   несколько минут, и телефон, которому не удалось прочитать канал discovery,
+   иначе остаётся без сервера: снимок на сайте к этому моменту устарел.
+   Поэтому удачные адреса запоминаем и пробуем тоже. */
+const API_HOSTS_HISTORY = 'ch_api_hosts';
+
+function rememberHost(host) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(API_HOSTS_HISTORY) || '[]');
+    const list = Array.isArray(raw) ? raw : [];
+    const next = [host].concat(list.filter(item => item !== host)).slice(0, 3);
+    localStorage.setItem(API_HOSTS_HISTORY, JSON.stringify(next));
+  } catch (e) { /* пусто */ }
+}
+
+function rememberedHosts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(API_HOSTS_HISTORY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(item => typeof item === 'string' && /^https?:\/\//i.test(item))
+      .map(item => item.replace(/\/+$/, '')).slice(0, 2);
+  } catch (e) { return []; }
+}
+
+/* Текущий адрес туннеля публикует компьютер (scripts/setup_discovery.py).
+   Адрес меняется при каждом перезапуске туннеля, а снимок на сайте статический —
+   поэтому приложение спрашивает канал и узнаёт живой адрес. */
+async function discoverHost() {
+  if (!DISCOVERY_TOPIC) {
+    DISCOVERY_STATUS = 'канал не настроен';
+    return '';
+  }
+  let lastProblem = '';
+  const found = [];
+  /* Читаем оба канала: один может быть недоступен с телефона, а второй —
+     отставать. Собранные адреса пробуем по очереди, живой найдётся. */
+  for (const server of DISCOVERY_SERVERS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const response = await fetch(server + '/' + DISCOVERY_TOPIC + '/raw?poll=1',
+        {cache: 'no-store', signal: controller.signal});
+      if (!response.ok) {
+        lastProblem = server + ' ответил кодом ' + response.status;
+        continue;
+      }
+      const text = await response.text();
+      const lines = text.split('\n').map(item => item.trim()).filter(Boolean).reverse();
+      let count = 0;
+      for (const line of lines) {
+        /* Адрес может быть любым: публичный туннель или компьютер в локальной
+           сети — важен только сам http(s)-адрес сервера сбора. */
+        if (/^https?:\/\/[^\s"'<>]+$/i.test(line)) {
+          if (!found.includes(line)) found.push(line);
+          count += 1;
+          if (count >= 3) break;
+        }
+      }
+      if (!count) {
+        lastProblem = server + ': в канале нет адреса';
+      }
+    } catch (err) {
+      lastProblem = server + ': ' + (err && err.name ? err.name : 'ошибка');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  if (!found.length) {
+    DISCOVERY_STATUS = 'канал недоступен (' + lastProblem + ')';
+    return '';
+  }
+  DISCOVERED_LIST = found.slice(0, 4);
+  DISCOVERED = DISCOVERED_LIST[0];
+  DISCOVERY_STATUS = 'найден адрес ' + DISCOVERED;
+  return DISCOVERED;
+}
+
+function bestHost() {
+  const hosts = knownHosts();
+  for (const host of hosts) {
+    try {
+      if (!isLocalHost(new URL(host).hostname)) return host;
+    } catch (e) { /* не разбирается — пропускаем */ }
+  }
+  return hosts[0] || '';
+}
+
+/* Адреса компьютера в локальной сети из зашифрованного снимка.
+   Страница, открытая по http на таком адресе, сама становится origin для
+   запросов — браузер телефона не блокирует их как смешанное содержимое,
+   в отличие от http-запросов с https-страницы. */
+function lanHosts() {
+  const hosts = (DATA && Array.isArray(DATA.hosts)) ? DATA.hosts : [];
+  return hosts.map(item => String(item).replace(/\/+$/, '')).filter(item => {
+    if (!/^http:\/\//i.test(item)) return false;
+    try {
+      const name = new URL(item).hostname;
+      return /^\d{1,3}(\.\d{1,3}){3}$/.test(name) && name !== '127.0.0.1';
+    } catch (e) { return false; }
+  });
+}
+
+/* Ссылка на ту же Mini App, но открытую прямо на сервере сбора:
+   так страница и запросы идут на один адрес и ничего не блокируется. */
+function localPageUrl() {
+  const lan = lanHosts();
+  const current = apiBase();
+  let base = '';
+  if (lan.length && location.protocol === 'https:') {
+    /* Страница открыта по https, а компьютер в локальной сети доступен только
+       по http: такие запросы браузер заблокирует. Поэтому открываем
+       приложение прямо на сервере сбора — там origin и запросы совпадают. */
+    base = lan[0];
+  } else if (current) {
+    try {
+      if (!isLocalHost(new URL(current).hostname)) base = current;
+    } catch (e) { /* адрес не разбирается — берём следующий вариант */ }
+  }
+  if (!base) base = bestHost() || current;
+  try {
+    const url = new URL(base);
+    url.pathname = '/';
+    url.search = '';
+    url.searchParams.set('key', APP_KEY);
+    return url.toString();
+  } catch (e) {
+    return base + '/?key=' + encodeURIComponent(APP_KEY);
+  }
+}
+
+function clearConnectHint() {
+  const hint = document.getElementById('connectHint');
+  if (hint) {
+    hint.textContent = '';
+    hint.className = 'note';
+  }
+  const button = document.getElementById('openLocal');
+  if (button) button.style.display = 'none';
+}
+
+/* Что именно пробовали — чтобы по подсказке было видно, где споткнулись. */
+function diagnostics() {
+  const parts = [];
+  if (DISCOVERY_STATUS) parts.push('канал публикации: ' + DISCOVERY_STATUS);
+  if (LAST_ATTEMPTS.length) parts.push('пробовал: ' + LAST_ATTEMPTS.join('; '));
+  return parts.length ? ' ' + parts.join('. ') + '.' : '';
+}
+
+function showConnectHelp() {
+  const hint = document.getElementById('connectHint');
+  const button = document.getElementById('openLocal');
+  let target = null;
+  try { target = new URL(apiBase()); } catch (e) { target = null; }
+  if (!target) {
+    hint.textContent = 'Адрес сервера указан неверно — нужен вид http://IP:8899.';
+    hint.className = 'note err';
+    button.style.display = 'none';
+    return;
+  }
+  const local = isLocalHost(target.hostname);
+  const host = bestHost();
+  const tunnel = knownHosts().filter(item => /^https:\/\//i.test(item))[0] || '';
+  if (tunnel && (local || location.protocol === 'https:')) {
+    hint.textContent = (local
+      ? '127.0.0.1 на телефоне — это сам телефон, а не компьютер с сервером. '
+      : '') + 'Сервер сбора доступен по https: ' + tunnel +
+      '. Откройте Mini App по этой ссылке — заработает с любого устройства.';
+    hint.className = 'note err';
+    button.textContent = 'Открыть по https';
+    button.style.display = 'inline-block';
+    button.onclick = () => { window.open(localPageUrl(), '_blank'); };
+    return;
+  }
+  if (local && !isLocalHost(location.hostname)) {
+    hint.textContent = '127.0.0.1 на телефоне — это сам телефон, а не компьютер с сервером. ' +
+      (host ? 'Сервер сбора доступен здесь: ' + host + '. ' : '') +
+      'Откройте Mini App по этой ссылке — и всё заработает.';
+    hint.className = 'note err';
+    button.textContent = host ? 'Открыть на ' + host.replace(/^https?:\/\//, '') : 'Открыть на сервере сбора';
+    button.style.display = 'inline-block';
+    button.onclick = () => { window.open(localPageUrl(), '_blank'); };
+    return;
+  }
+  if (location.protocol === 'https:' && target.protocol === 'http:' && !local) {
+    hint.textContent = 'Telegram не пускает https-страницу обращаться к http-адресу ' +
+      '(смешанное содержимое). Откройте Mini App прямо на сервере сбора — там всё работает.';
+    hint.className = 'note err';
+    button.textContent = 'Открыть на ' + (host || target.host).replace(/^https?:\/\//, '');
+    button.style.display = 'inline-block';
+    button.onclick = () => { window.open(localPageUrl(), '_blank'); };
+    return;
+  }
+  hint.textContent = 'Сервер не отвечает. Проверьте, что он запущен: ' +
+    'python scripts/serve_miniapp.py --host 0.0.0.0 (с телефона нужен IP компьютера в сети).' +
+    diagnostics();
+  hint.className = 'note err';
+  button.style.display = host ? 'inline-block' : 'none';
+  if (host) {
+    button.textContent = 'Открыть на ' + host.replace(/^https?:\/\//, '');
+    button.onclick = () => { window.open(localPageUrl(), '_blank'); };
+  }
+}
+
+async function probeHost(host) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const headers = APP_KEY ? {'X-Token': APP_KEY} : {};
+    const response = await fetch(host + '/api/status',
+      {headers, cache: 'no-store', signal: controller.signal});
+    if (!response.ok) return false;
+    /* Статический хостинг отвечает 200 на любой путь и отдаёт свою страницу,
+       поэтому проверяем, что ответил именно сервер сбора: JSON с полями
+       contacts и sources. Иначе приложение приняло бы сайт за сервер. */
+    const data = await response.json();
+    return !!(data && typeof data === 'object' &&
+      typeof data.contacts === 'number' && typeof data.sources === 'number');
+  } catch (err) {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* Подключение при открытии страницы: пробуем адрес, который уже работал, затем
+   адрес самой страницы (если это сервер сбора) и известные адреса. Кнопку
+   «Подключить» нажимать не надо. */
+async function autoConnect() {
+  const candidates = [];
+  const push = host => {
+    const clean = String(host || '').replace(/\/+$/, '');
+    if (clean && /^https?:\/\//i.test(clean) && !candidates.includes(clean)) candidates.push(clean);
+  };
+  let stored = '';
+  try { stored = (localStorage.getItem('ch_api_base') || '').trim(); } catch (e) { stored = ''; }
+  push(stored);
+  rememberedHosts().forEach(push);
+  knownHosts().forEach(push);
+  LAST_ATTEMPTS = [];
+  for (const host of candidates) {
+    const ok = await probeHost(host);
+    LAST_ATTEMPTS.push(host + (ok ? ' ✓' : ' ✕'));
+    if (ok) {
+      document.getElementById('apiBase').value = host;
+      try { localStorage.setItem('ch_api_base', host); } catch (e) { /* пусто */ }
+      rememberHost(host);
+      updateExportLinks();
+      const button = document.getElementById('apiConnect');
+      if (button) {
+        button.textContent = '✓ Подключено';
+        button.classList.add('ok');
+        setTimeout(() => {
+          button.textContent = '⟳ Подключить';
+          button.classList.remove('ok');
+        }, 2200);
+      }
+      return host;
+    }
+  }
+  return '';
+}
+
+async function connect() {
+  const button = document.getElementById('apiConnect');
+  const label = button.textContent;
+  const field = document.getElementById('apiBase');
+  button.disabled = true;
+  button.textContent = 'Подключаю…';
+  const entered = apiBase();
+  const candidates = [entered];
+  knownHosts().forEach(host => {
+    if (!candidates.includes(host)) candidates.push(host);
+  });
+  let connected = '';
+  for (const host of candidates) {
+    field.value = host;
+    if (await probeHost(host)) { connected = host; break; }
+  }
+  if (connected) {
+    field.value = connected;
+    try { localStorage.setItem('ch_api_base', connected); } catch (e) { /* пусто */ }
+    rememberHost(connected);
+    updateExportLinks();
+    await refreshStatus();
+    button.textContent = '✓ Подключено';
+    button.classList.add('ok');
+    clearConnectHint();
+  } else {
+    field.value = entered;
+    await refreshStatus();
+    button.textContent = '✕ Не удалось';
+    button.classList.add('bad');
+    showConnectHelp();
+  }
+  setTimeout(() => {
+    button.textContent = label;
+    button.classList.remove('ok', 'bad');
+    button.disabled = false;
+  }, connected ? 1600 : 3200);
+}
+
+function setCollectStatus(text, kind) {
+  const node = document.getElementById('collectStatus');
+  node.textContent = text;
+  node.className = 'muted' + (kind ? ' ' + kind : '');
+  if (kind === 'err') node.style.color = 'var(--red)';
+  else if (kind === 'ok') node.style.color = 'var(--green)';
+  else node.style.color = '';
+}
+
+/* Причины ошибок сбора: «Ошибок: 1» само по себе ничего не объясняет,
+   поэтому каждую причину показываем отдельной строкой. */
+function setCollectErrors(list) {
+  const node = document.getElementById('collectErrors');
+  if (!node) return;
+  const items = (list || []).map(String).filter(text => text.trim());
+  if (!items.length) {
+    node.textContent = '';
+    return;
+  }
+  node.innerHTML = items.map(text => '<div>• ' + esc(text) + '</div>').join('');
+  node.style.color = 'var(--red)';
+}
+
+/* Пояснения источника: Telegram скрывает список участников и телефоны, поэтому
+   найденных людей меньше, чем показывает счётчик чата. Это не ошибка сбора —
+   показываем отдельно и без красного цвета. */
+function setCollectNotes(list) {
+  const node = document.getElementById('collectNotes');
+  if (!node) return;
+  const items = (list || []).map(String).filter(text => text.trim());
+  if (!items.length) {
+    node.textContent = '';
+    return;
+  }
+  node.innerHTML =
+    '<div><b>Как собирались контакты:</b></div>' +
+    items.map(text => '<div>• ' + esc(text) + '</div>').join('');
+  node.style.color = '';
+}
+
+function setExportStatus(text, kind) {
+  const node = document.getElementById('exportStatus');
+  node.textContent = text;
+  node.className = 'muted' + (kind ? ' ' + kind : '');
+  if (kind === 'err') node.style.color = 'var(--red)';
+  else if (kind === 'ok') node.style.color = 'var(--green)';
+  else node.style.color = '';
+}
+
+function renderTargets() {
+  const list = document.getElementById('targetList');
+  const rows = [];
+  ['tg', 'vk'].forEach(platform => {
+    TARGETS[platform].forEach((link, index) => {
+      rows.push(`
+        <div class="target">
+          <span class="kind">${platform === 'tg' ? 'тг' : 'vk'}</span>
+          <span class="link">${esc(link)}</span>
+          <button class="del" data-platform="${platform}" data-index="${index}">✕</button>
+        </div>`);
+    });
+  });
+  list.innerHTML = rows.join('') ||
+    '<div class="empty">Целей пока нет — добавьте канал/чат или сообщество</div>';
+}
+
+function saveTargets() {
+  try { localStorage.setItem('ch_targets', JSON.stringify(TARGETS)); } catch (e) { /* без localStorage */ }
+}
+
+function loadTargets() {
+  try {
+    const raw = localStorage.getItem('ch_targets');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      TARGETS.tg = Array.isArray(parsed.tg) ? parsed.tg : [];
+      TARGETS.vk = Array.isArray(parsed.vk) ? parsed.vk : [];
+    }
+  } catch (e) { /* пустой список */ }
+  try {
+    const base = localStorage.getItem('ch_api_base');
+    if (base && base.trim()) document.getElementById('apiBase').value = base.trim();
+  } catch (e) { /* пусто */ }
+}
+
+async function syncTargets(removed) {
+  /* removed — {tg: [...], vk: [...]} цели, удалённые пользователем. */
+  try {
+    const answer = await api('/api/targets', {
+      method: 'POST',
+      body: JSON.stringify({
+        tg: TARGETS.tg,
+        vk: TARGETS.vk,
+        /* Заменяем список только при удалении. При добавлении отправляем
+           «дописать»: иначе старый список в памяти телефона затёр бы тот,
+           что уже есть на сервере (например, добавленный с компьютера). */
+        replace: !!removed,
+        removed: removed || {tg: [], vk: []}
+      })
+    });
+    if (answer && answer.targets) {
+      TARGETS = answer.targets;
+      saveTargets();
+      renderTargets();
+    }
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+async function refreshStatus() {
+  try {
+    SERVER = await api('/api/status');
+    const parts = [
+      'Сервер сбора подключён',
+      `контактов ${SERVER.contacts}`,
+      `источников ${SERVER.sources}`,
+      `фильтр ${(SERVER.phone_prefixes || []).join(', ') || 'без фильтра'}`
+    ];
+    setServerStatus(parts.join(' · '), 'ok');
+    checkVersion(SERVER);
+    /* Подключились — подсказка «сервер недоступен» больше не нужна. */
+    clearConnectHint();
+    if (SERVER.targets) {
+      TARGETS = SERVER.targets;
+      saveTargets();
+      renderTargets();
+    }
+    document.getElementById('startCollect').disabled = false;
+    setExportEnabled(true);
+    /* Подсказка считается в renderExportHint: только цифры файла
+       (последний прогон), накопленная база сюда не попадает. */
+    renderExportHint(SERVER);
+    showDirectLink('xlsx');
+    renderStats();
+    renderPlatforms();
+    renderChats(); renderCoverage();
+    /* Если на сервере уже идёт сбор — показываем его и продолжаем следить. */
+    const job = SERVER.collect || {};
+    if (job.running) {
+      setCollectButton(true);
+      showCollectProgress(job);
+      if (!WATCHING) {
+        WATCHING = true;
+        watchCollect().then(() => { WATCHING = false; });
+      }
+    }
+    return true;
+  } catch (err) {
+    SERVER = null;
+    setServerStatus(
+      'Сервер сбора недоступен. Запустите на компьютере: python scripts/serve_miniapp.py ' +
+      'и проверьте адрес выше (по умолчанию http://127.0.0.1:8899; с телефона — ' +
+      'IP компьютера в локальной сети).',
+      'err'
+    );
+    document.getElementById('startCollect').disabled = true;
+    setExportEnabled(false);
+    document.getElementById('exportHint').textContent =
+      'Сервер сбора недоступен — выгрузка заработает, как только подключитесь к нему выше.';
+    renderStats();
+    renderPlatforms();
+    renderChats(); renderCoverage();
+    return false;
+  }
+}
+
+async function addTarget(platform, inputId) {
+  const input = document.getElementById(inputId);
+  const value = input.value.trim();
+  if (!value) {
+    setCollectStatus('Вставьте ссылку или @username', 'err');
+    return;
+  }
+  if (TARGETS[platform].includes(value)) {
+    setCollectStatus('Такой источник уже в списке', 'err');
+    return;
+  }
+  TARGETS[platform].push(value);
+  input.value = '';
+  saveTargets();
+  renderTargets();
+  const synced = await syncTargets();
+  setCollectStatus(
+    synced ? 'Источник добавлен' : 'Источник добавлен локально (сервер недоступен)',
+    synced ? 'ok' : 'err'
+  );
+}
+
+/* --- Парсинг -----------------------------------------------------------
+   Сбор идёт на сервере в фоне: через https-туннель запрос дольше ~100 секунд
+   рвётся, поэтому приложение запускает сбор и следит за ним через /api/status. */
+function collectElapsed(startedAt) {
+  if (!startedAt) return '';
+  const started = Date.parse(startedAt);
+  if (isNaN(started)) return '';
+  const seconds = Math.max(0, Math.round((Date.now() - started) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return minutes ? `${minutes} мин ${seconds % 60} с` : `${seconds} с`;
+}
+
+function setCollectButton(running) {
+  const button = document.getElementById('startCollect');
+  if (!button) return;
+  button.disabled = running;
+  button.textContent = running ? 'Идёт парсинг…' : 'Начать парсинг';
+}
+
+function showCollectProgress(job) {
+  const elapsed = collectElapsed(job.started_at);
+  const progress = job.progress || {};
+  const parts = [];
+  if (progress.stage) parts.push(`этап: ${progress.stage}`);
+  if (progress.sources) parts.push(`источников ${progress.sources}`);
+  if (progress.items) parts.push(`сообщений ${progress.items}`);
+  if (progress.contacts) parts.push(`контактов ${progress.contacts}`);
+  setCollectErrors([]);
+  setCollectNotes([]);
+  setCollectStatus(
+    'Идёт парсинг' + (elapsed ? ` (${elapsed})` : '') +
+    (parts.length ? ': ' + parts.join(', ') : '') +
+    '. Можно закрыть приложение — сбор не прервётся.',
+    ''
+  );
+}
+
+function showCollectResult(job) {
+  const result = job.result || {};
+  const errors = result.errors || [];
+  setCollectStatus(
+    `Готово: просмотрено ${result.items_seen || 0}, новых ${result.items_new || 0}, ` +
+    `контактов ${result.contacts_found || 0}. ` +
+    (errors.length ? `Ошибок: ${errors.length}.` : 'Ошибок нет.'),
+    errors.length ? 'err' : 'ok'
+  );
+  setCollectErrors(errors);
+  setCollectNotes(result.notes || []);
+}
+
+async function watchCollect() {
+  let failures = 0;
+  for (;;) {
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    let server = null;
+    try {
+      server = await api('/api/status');
+      failures = 0;
+    } catch (err) {
+      /* Сервер на секунду занят или пропала связь — продолжаем ждать. */
+      failures += 1;
+      if (failures === 3) {
+        setCollectStatus(
+          'Связь с сервером прервалась, но парсинг продолжается на компьютере. ' +
+          'Откройте приложение снова, когда он закончится.', '');
+      }
+      if (failures >= 12) {
+        setCollectButton(false);
+        setCollectStatus(
+          'Связь с сервером пропала. Парсинг идёт на компьютере — ' +
+          'откройте приложение снова, когда он закончится.', 'err');
+        return;
+      }
+      continue;
+    }
+    SERVER = server;
+    const job = server.collect || {};
+    if (job.running) {
+      showCollectProgress(job);
+      continue;
+    }
+    setCollectButton(false);
+    if (job.error) {
+      setCollectStatus('Парсинг завершился с ошибкой: ' + job.error, 'err');
+    } else {
+      showCollectResult(job);
+    }
+    await refreshStatus();
+    return;
+  }
+}
+
+/* Живой адрес сервера: пока приложение открыто, туннель мог перезапуститься
+   и сменить адрес — тогда прежний адрес уже не отвечает. */
+async function ensureLiveHost() {
+  const current = apiBase();
+  if (await probeHost(current)) return current;
+  await discoverHost();
+  const live = await autoConnect();
+  return live || '';
+}
+
+/* Идёт ли уже сбор: ответ мог потеряться, а сбор — запуститься. */
+async function runningJob() {
+  try {
+    const server = await withTimeout(api('/api/status'), 12000);
+    SERVER = server;
+    const job = server.collect || {};
+    return job.running ? job : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+/* Запуск сбора: сначала POST с ключом в заголовке, затем — обычный GET без
+   заголовков. У такого GET нет предварительного OPTIONS-запроса, поэтому он
+   проходит там, где POST блокируется сетью, VPN или WebView Telegram. */
+async function requestCollect(limit) {
+  const errors = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const answer = await withTimeout(
+        api('/api/collect', {method: 'POST', body: JSON.stringify({limit})}), 15000);
+      return {answer, errors};
+    } catch (err) {
+      const message = String(err && err.message ? err.message : err);
+      if (message.indexOf('409') !== -1) {
+        return {answer: {ok: false, error: 'Парсинг уже идёт'}, errors};
+      }
+      errors.push('POST — ' + message);
+      await sleep(1000);
+    }
+  }
+  try {
+    const url = apiBase() + '/api/collect?limit=' + encodeURIComponent(limit) +
+      (APP_KEY ? '&token=' + encodeURIComponent(APP_KEY) : '');
+    const response = await withTimeout(fetch(url, {cache: 'no-store'}), 15000);
+    if (!response.ok && response.status !== 409) {
+      throw new Error('HTTP ' + response.status);
+    }
+    return {answer: await response.json(), errors};
+  } catch (err) {
+    errors.push('GET — ' + (err && err.message ? err.message : err));
+  }
+  return {answer: null, errors};
+}
+
+async function followCollect() {
+  if (WATCHING) return;
+  WATCHING = true;
+  try {
+    await watchCollect();
+  } finally {
+    WATCHING = false;
+  }
+}
+
+async function startCollect() {
+  const limit = parseInt(document.getElementById('limit').value, 10) || 300;
+  setCollectButton(true);
+  setCollectStatus('Запускаю парсинг…', '');
+  try {
+    await syncTargets();
+  } catch (err) {
+    /* Список целей не должен мешать запуску. */
+  }
+
+  const base = await ensureLiveHost();
+  if (!base) {
+    setCollectButton(false);
+    setCollectStatus(
+      'Сервер сбора недоступен — не удалось подключиться ни по одному адресу.' +
+      diagnostics(), 'err');
+    return;
+  }
+
+  const {answer, errors} = await requestCollect(limit);
+  if (answer && (answer.started || (answer.job && answer.job.running))) {
+    showCollectProgress(answer.job || {});
+    await followCollect();
+    return;
+  }
+  /* Ответ не пришёл или сбор уже шёл — проверяем, не идёт ли он на сервере. */
+  const job = await runningJob();
+  if (job) {
+    showCollectProgress(job);
+    await followCollect();
+    return;
+  }
+  setCollectButton(false);
+  setCollectStatus(
+    'Не удалось запустить парсинг: ' +
+    ((answer && answer.error) || errors.join('; ') || 'сервер не ответил') +
+    diagnostics(), 'err');
+}
+
+/* --- Выгрузка контактов ------------------------------------------------
+   Кнопка просит бота прислать файл в чат Telegram — на то устройство, где её
+   нажали: в WebView Telegram скачивание по ссылке часто не срабатывает, а
+   сообщение от бота приходит всегда. Прямая ссылка остаётся запасным путём —
+   её можно открыть долгим нажатием и «Сохранить в…». Ключ уходит в адрес
+   параметром token — сервер принимает его и в заголовке, и в строке запроса. */
+function exportUrl(extension) {
+  const base = apiBase();
+  const key = APP_KEY ? '?token=' + encodeURIComponent(APP_KEY) : '';
+  return base + '/api/contacts.' + extension + key;
+}
+
+function setExportEnabled(enabled) {
+  ['sendCsv', 'sendXlsx'].forEach(id => {
+    const button = document.getElementById(id);
+    if (!button) return;
+    button.classList.toggle('off', !enabled);
+    button.disabled = !enabled;
+  });
+}
+
+function showDirectLink(extension) {
+  const node = document.getElementById('exportDirect');
+  if (!node) return;
+  const url = exportUrl(extension);
+  node.innerHTML = 'Если файл не пришёл — откройте ссылку: ' +
+    '<a href="' + esc(url) + '" style="color:var(--accent)">contacts.' + extension + '</a>';
+}
+
+function showDirectLinks() {
+  const node = document.getElementById('exportDirect');
+  if (!node) return;
+  node.innerHTML = 'Запасной путь — скачать файл напрямую: ' +
+    '<a href="' + esc(exportUrl('csv')) + '" style="color:var(--accent)">contacts.csv</a> · ' +
+    '<a href="' + esc(exportUrl('xlsx')) + '" style="color:var(--accent)">contacts.xlsx</a>';
+}
+
+function updateExportLinks() {
+  showDirectLinks();
+}
+
+async function sendExportToTelegram(format) {
+  const extension = format === 'xlsx' ? 'xlsx' : 'csv';
+  const button = document.getElementById(extension === 'xlsx' ? 'sendXlsx' : 'sendCsv');
+  const initData = (tg && tg.initData) ? String(tg.initData) : '';
+  if (!initData) {
+    setExportStatus(
+      'Приложение открыто не в Telegram — файл можно только скачать по ссылке ниже.', 'err');
+    showDirectLink(extension);
+    return;
+  }
+  if (button) button.disabled = true;
+  setExportStatus('Собираю файл и отправляю в чат с ботом…', '');
+  try {
+    const answer = await withTimeout(
+      api('/api/export/send', {
+        method: 'POST',
+        body: JSON.stringify({kind: extension, init_data: initData}),
+      }), 120000);
+    if (answer && answer.ok) {
+      setExportStatus(
+        'Файл contacts.' + extension + ' отправляется в чат с ботом — откройте диалог с ботом. ' +
+        'Большой файл может идти до минуты.', 'ok');
+    } else {
+      setExportStatus('Не удалось отправить: ' + ((answer && answer.error) || 'неизвестная ошибка') +
+        ' Прямая ссылка — ниже.', 'err');
+      showDirectLink(extension);
+    }
+  } catch (err) {
+    setExportStatus('Связь оборвалась (' + err.message + '). Возможно, файл уже отправлен — ' +
+      'проверьте чат с ботом. Прямая ссылка — ниже.', 'err');
+    showDirectLink(extension);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+/* --- Старт --- */
+function showGate(message) {
+  document.getElementById('gate').style.display = 'block';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('stamp').textContent = 'нет доступа';
+  if (message) document.getElementById('gateText').textContent = message;
+}
+
+function wireCollect() {
+  document.getElementById('addTg').onclick = () => addTarget('tg', 'tgLink');
+  document.getElementById('addVk').onclick = () => addTarget('vk', 'vkLink');
+  document.getElementById('startCollect').onclick = startCollect;
+  document.getElementById('sendCsv').onclick = () => sendExportToTelegram('csv');
+  document.getElementById('sendXlsx').onclick = () => sendExportToTelegram('xlsx');
+  document.getElementById('apiConnect').onclick = connect;
+  document.getElementById('apiBase').addEventListener('change', () => {
+    /* Адрес изменили и ушли — запомним его. */
+    try { localStorage.setItem('ch_api_base', apiBase()); } catch (e) { /* пусто */ }
+  });
+  document.getElementById('targetList').addEventListener('click', event => {
+    const button = event.target.closest('button.del');
+    if (!button) return;
+    const platform = button.dataset.platform;
+    const index = parseInt(button.dataset.index, 10);
+    const value = TARGETS[platform][index];
+    if (value === undefined) return;
+    TARGETS[platform].splice(index, 1);
+    saveTargets();
+    renderTargets();
+    /* Удалённый источник уходит и с сервера — вместе с его данными. */
+    const removed = {tg: [], vk: []};
+    removed[platform].push(value);
+    syncTargets(removed).then(synced => {
+      setCollectStatus(
+        synced ? 'Источник удалён' : 'Источник удалён локально (сервер недоступен)',
+        synced ? 'ok' : 'err'
+      );
+      if (synced) refreshStatus();
+    });
+  });
+  ['tgLink', 'vkLink'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addTarget(id === 'tgLink' ? 'tg' : 'vk', id);
+      }
+    });
+  });
+}
+
+async function start() {
+  const key = readKey();
+  APP_KEY = key;
+  if (!key) {
+    showGate('Откройте приложение по ссылке из бота — в ней ключ доступа.');
+    return;
+  }
+  /* Сначала узнаём живой адрес сервера: он публикуется в канал и меняется
+     при каждом перезапуске туннеля. */
+  await discoverHost();
+  try {
+    const response = await fetch('data/snapshot.enc.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error('snapshot ' + response.status);
+    const container = await response.json();
+    DATA = await decryptContainer(container, key);
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('stamp').textContent =
+      'всего в базе: ' + DATA.stats.contacts + ' контактов из ' + DATA.stats.sources + ' источников';
+    renderStats(); renderPlatforms(); renderChats(); renderCoverage();
+  } catch (err) {
+    /* Снимок недоступен или браузер не даёт WebCrypto (http без TLS).
+       Приложение всё равно полезно: статистику и цели отдаёт сервер сбора. */
+    DATA = null;
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('stamp').textContent = 'данные с сервера сбора';
+    renderStats(); renderPlatforms(); renderChats(); renderCoverage();
+  }
+
+  loadTargets();
+  renderTargets();
+  wireCollect();
+  checkVersion(null);
+  /* Подключаемся сами: страница открыта прямо на сервере сбора или знает его
+     адрес из снимка/канала. Если не вышло — подсказка с прямыми ссылками. */
+  const live = await autoConnect();
+  await refreshStatus();
+  if (live) {
+    /* Снимок на опубликованном сайте мог устареть — сервер сбора отдаёт свежий. */
+    await refreshSnapshot(live);
+  } else {
+    showConnectHelp();
+  }
+  watchServer();
+}
+
+/* Туннель живёт десять минут и потом меняет адрес. Пока приложение открыто,
+   сервер перестаёт отвечать — и телефон видит «сервер недоступен». Поэтому
+   раз в минуту проверяем текущий адрес, а если он погас, ищем новый в канале
+   и переподключаемся сами. */
+let WATCH_BUSY = false;
+
+function watchServer() {
+  setInterval(async () => {
+    if (WATCH_BUSY) return;
+    const current = apiBase();
+    if (!current) return;
+    WATCH_BUSY = true;
+    try {
+      if (await probeHost(current)) return;
+      await discoverHost();
+      await autoConnect();
+      await refreshStatus();
+    } catch (err) {
+      /* Сервер не отвечает — попробуем в следующий раз. */
+    } finally {
+      WATCH_BUSY = false;
+    }
+  }, 60000);
+}
+
+/* Свежий снимок с сервера сбора: он пересобирается при каждой смене адреса
+   туннеля, а копия на опубликованном сайте обновляется только публикацией. */
+async function refreshSnapshot(base) {
+  if (!base || base === location.origin) return;
+  try {
+    const response = await fetch(base + '/data/snapshot.enc.json', {cache: 'no-store'});
+    if (!response.ok) return;
+    const container = await response.json();
+    const fresh = await decryptContainer(container, APP_KEY);
+    if (!fresh || !fresh.stats) return;
+    DATA = fresh;
+    document.getElementById('stamp').textContent =
+      'всего в базе: ' + DATA.stats.contacts + ' контактов из ' + DATA.stats.sources + ' источников';
+    renderStats(); renderPlatforms(); renderChats(); renderCoverage();
+  } catch (err) {
+    /* Остаётся снимок со страницы — он тоже годится. */
+  }
+}
+
+start();
+</script>
+</body>
+</html>

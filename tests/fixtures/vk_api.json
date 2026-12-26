@@ -1,0 +1,120 @@
+{
+  "resolve_screen_name": {
+    "response": {"object_id": 1, "type": "group"}
+  },
+  "resolve_screen_name_user": {
+    "response": {"object_id": 555, "type": "user"}
+  },
+  "users_get": {
+    "response": [
+      {
+        "id": 555,
+        "first_name": "Иван",
+        "last_name": "Петров",
+        "screen_name": "ivan_petrov",
+        "site": "https://ivan-petrov.ru",
+        "contacts": {"mobile_phone": "79171234567", "email": "ivan@example.ru"}
+      }
+    ]
+  },
+  "groups_by_id": {
+    "response": {
+      "groups": [
+        {
+          "id": 1,
+          "name": "Работа в Казани",
+          "screen_name": "kazan_jobs",
+          "description": "Вакансии. По вопросам пишите: +7 (917) 123-45-67",
+          "site": "https://kazan-jobs.ru",
+          "contacts": {"phone": "79171234567", "email": "hr@example.ru"},
+          "links": "https://vk.com/kazan_jobs",
+          "members_count": 12345,
+          "is_closed": 0
+        }
+      ]
+    }
+  },
+  "groups_by_id_empty": {
+    "response": {"groups": []}
+  },
+  "error_profile_type": {
+    "error": {
+      "error_code": 1051,
+      "error_msg": "Method is not available for this profile type: method is unavailable with current profile type",
+      "request_params": []
+    }
+  },
+  "wall_get": {
+    "response": {
+      "count": 2,
+      "items": [
+        {
+          "id": 501,
+          "from_id": -1,
+          "date": 1792000000,
+          "text": "Открываем вакансию менеджера. Звоните: +7 (917) 123-45-67, почта hr@example.ru, телеграм @hr_manager_kzn",
+          "comments": {"count": 2},
+          "likes": {"count": 5},
+          "views": {"count": 100},
+          "reposts": {"count": 1}
+        },
+        {
+          "id": 502,
+          "from_id": -1,
+          "date": 1792000100,
+          "text": "Цена курса 15000 руб. Заказ № 4455667788 от 15.11.2026. Информация на https://example-site.ru/course",
+          "comments": {"count": 0},
+          "likes": {"count": 0},
+          "views": {"count": 0},
+          "reposts": {"count": 0}
+        }
+      ],
+      "profiles": [],
+      "groups": [{"id": -1, "name": "Работа в Казани", "screen_name": "kazan_jobs"}]
+    }
+  },
+  "wall_get_comments": {
+    "response": {
+      "count": 2,
+      "items": [
+        {
+          "id": 9001,
+          "from_id": 555,
+          "date": 1792000200,
+          "text": "Скажите в личку @ivan_petrov или на 89995554444",
+          "comment_id": 9001
+        },
+        {
+          "id": 9002,
+          "from_id": 556,
+          "date": 1792000300,
+          "text": "Интересует вакансия, мой номер +79001112233",
+          "comment_id": 9002
+        }
+      ],
+      "profiles": [
+        {"id": 555, "first_name": "Иван", "last_name": "Петров"},
+        {"id": 556, "first_name": "Анна", "last_name": "Смирнова"}
+      ]
+    }
+  },
+  "error_no_token": {
+    "error": {
+      "error_code": 15,
+      "error_msg": "Access denied: token required",
+      "request_params": [
+        {"key": "v", "value": "5.199"},
+        {"key": "group_ids", "value": "1"},
+        {"key": "method", "value": "groups.getById"},
+        {"key": "oauth", "value": "1"}
+      ]
+    }
+  },
+  "error_bad_token": {
+    "error": {
+      "error_code": 5,
+      "error_msg": "User authorization failed: invalid access_token (4).",
+      "request_params": []
+    }
+  }
+}

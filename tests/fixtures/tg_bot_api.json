@@ -1,0 +1,60 @@
+{
+  "getMe": {
+    "ok": true,
+    "result": {
+      "id": 777000111,
+      "is_bot": true,
+      "first_name": "HR Bot",
+      "username": "hr_harvester_bot",
+      "can_join_groups": true,
+      "can_read_all_group_messages": false
+    }
+  },
+  "getChat": {
+    "ok": true,
+    "result": {
+      "id": -1001234567890,
+      "type": "channel",
+      "title": "Работа в Казани",
+      "username": "kazan_jobs",
+      "description": "Вакансии. По вопросам пишите: +7 (917) 123-45-67, почта hr@example.ru"
+    }
+  },
+  "getChatMember": {
+    "ok": true,
+    "result": {
+      "status": "administrator",
+      "user": {"id": 777000111, "is_bot": true, "username": "hr_harvester_bot"}
+    }
+  },
+  "getUpdates": {
+    "ok": true,
+    "result": [
+      {
+        "update_id": 500,
+        "channel_post": {
+          "message_id": 101,
+          "date": 1792000000,
+          "chat": {"id": -1001234567890, "type": "channel", "title": "Работа в Казани", "username": "kazan_jobs"},
+          "from": {"id": -1001234567890, "is_bot": false, "first_name": "Работа в Казани"},
+          "text": "Открываем вакансию менеджера. Звоните: +7 (917) 123-45-67, телеграм @hr_manager_kzn"
+        }
+      },
+      {
+        "update_id": 501,
+        "message": {
+          "message_id": 7,
+          "date": 1792000100,
+          "chat": {"id": 424242, "type": "private", "first_name": "Кандидат"},
+          "from": {"id": 555, "is_bot": false, "first_name": "Иван", "last_name": "Петров"},
+          "text": "Интересует вакансия, мой номер +79001112233"
+        }
+      }
+    ]
+  },
+  "error_unauthorized": {
+    "ok": false,
+    "error_code": 401,
+    "description": "Unauthorized"
+  }
+}
