@@ -105,6 +105,12 @@ def _env_value(name: str) -> str:
 
 
 NGROK_TOKEN = _env_value("CH_NGROK_AUTHTOKEN")
+
+#: Запускать сбор автоматически после перезапуска сервера сбора.
+#: На сервере это нужно: после рестарта супервизора никто не нажмёт кнопку
+#: в приложении, и база молчит. На Windows оставляем выключенным — там
+#: сбор запускают из приложения.
+AUTO_COLLECT = _env_value("CH_AUTO_COLLECT").lower() in ("1", "on", "yes")
 #: Адрес ngrok в баннере: https://<слово>-<слово>@<поддомен>
 NGROK_URL_PATTERN = re.compile(
     r"https://[a-z0-9][a-z0-9\-]*\."
@@ -234,6 +240,29 @@ def start_server(port: int, limit: int) -> subprocess.Popen:
     return process
 
 
+def auto_collect(port: int, limit: int) -> None:
+    """Попросить сервер начать сбор после перезапуска.
+
+    Прогон живёт в памяти сервера: упал сервер — упал и прогон. Без этой
+    просьбы после любого рестарта база молчит, пока в приложение не зайдёт
+    человек.
+    """
+    key = KEY_FILE.read_text(encoding="utf-8").strip() if KEY_FILE.exists() else ""
+    request = urllib.request.Request(f"http://127.0.0.1:{port}/api/collect?limit={limit}")
+    if key:
+        request.add_header("X-Token", key)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            if response.status == 200:
+                log("автозапуск сбора: прогон начат")
+            elif response.status == 409:
+                log("автозапуск сбора: сбор уже идёт")
+            else:
+                log(f"автозапуск сбора: сервер ответил кодом {response.status}")
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        log(f"автозапуск сбора не сработал: {exc}")
+
+
 def ensure_server(port: int, limit: int, state: dict) -> None:
     process = state.get("server")
     if process is not None and process.poll() is None:
@@ -255,6 +284,14 @@ def ensure_server(port: int, limit: int, state: dict) -> None:
     time.sleep(2)
     state["server"] = start_server(port, limit)
     state["server_external"] = False
+    if AUTO_COLLECT:
+        # Сервер только что поднялся — дожидаемся ответа и сразу просим
+        # его начать прогон: иначе после рестарта база молчит.
+        for _ in range(20):
+            if server_health(port, timeout=10):
+                auto_collect(port, limit)
+                break
+            time.sleep(3)
 
 
 def server_health(port: int, timeout: int = 15) -> bool:
