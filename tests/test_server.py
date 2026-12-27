@@ -20,6 +20,7 @@ import json
 import sys
 import threading
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import urlencode
@@ -157,6 +158,28 @@ def test_second_collect_answers_instead_of_hanging(service):
     assert answer["ok"] is False
     assert "уже идёт" in answer["error"]
     assert answer["job"]["running"] is True
+
+
+def test_collect_started_at_carries_utc_offset(service, monkeypatch):
+    """Время прогона — с поясовым смещением.
+
+    Раньше сервер отдавал время без пояса: браузер читал такую метку как
+    местное время телефона, и таймер «Идёт парсинг (N мин)» врал на разницу
+    часов между сервером и телефоном.
+    """
+    monkeypatch.setattr(
+        service,
+        "collect",
+        lambda limit: {"tg": [], "vk": [], "contacts_found": 0},
+    )
+
+    answer = service.start_collect(1)
+    started = answer["job"]["started_at"]
+
+    assert started.endswith("+00:00"), f"время без пояса: {started}"
+    parsed = datetime.fromisoformat(started)
+    assert parsed.utcoffset() == timedelta(0)
+    assert parsed.tzinfo is not None
 
 
 def test_snapshot_survives_restart(service, tmp_path):

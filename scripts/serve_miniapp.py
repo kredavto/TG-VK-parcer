@@ -58,7 +58,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -108,6 +108,16 @@ CONTENT_TYPES = {
 # телефоне старше серверной, оно предлагает обновиться (Telegram кэширует
 # страницу и без новой версии показывает старый код).
 APP_VERSION = "3.14"
+
+
+def _utc_now_iso() -> str:
+    """Время в UTC с явным поясовым смещением.
+
+    Раньше здесь было datetime.now().isoformat() — время без указания пояса.
+    Браузер читает такую метку как местное время телефона, и таймер «Идёт
+    парсинг (N мин)» врал на разницу часов между сервером и телефоном.
+    """
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 # Статистику считает фоновый поток, а запрос /api/status отдаёт последний
 # готовый снимок. Раньше каждый опрос (а приложение спрашивает статус каждые
@@ -497,7 +507,7 @@ class Service:
             self._job = {
                 "running": True,
                 "limit": int(limit or self.default_limit),
-                "started_at": datetime.now().isoformat(timespec="seconds"),
+                "started_at": _utc_now_iso(),
                 "finished_at": "",
                 "error": "",
                 "result": None,
@@ -522,7 +532,7 @@ class Service:
         finally:
             with self._job_lock:
                 self._job["running"] = False
-                self._job["finished_at"] = datetime.now().isoformat(timespec="seconds")
+                self._job["finished_at"] = _utc_now_iso()
                 self._job["auto_export"] = None
             try:
                 # Сбор закончен — статистика и счётчики выгрузки уже точные:
