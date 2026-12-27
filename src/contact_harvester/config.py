@@ -175,6 +175,11 @@ class Config:
     telegram_flood_wait_budget: int = field(
         default_factory=lambda: _int_env_or("CH_TG_FLOOD_WAIT_BUDGET", 1800)
     )
+    #: Максимальная пауза Telegram, которую готовы переждать за один раз,
+    #: секунды. Бывает и по 300-900 секунд: такие паузы обрывали этап.
+    telegram_max_flood_wait: int = field(
+        default_factory=lambda: _int_env_or("CH_TG_MAX_FLOOD_WAIT", 120)
+    )
     #: Файл со списком источников, которые пользователь исключил в Mini App.
     telegram_excluded_file: Path = field(
         default_factory=lambda: Path(

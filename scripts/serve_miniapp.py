@@ -719,6 +719,7 @@ class Service:
                 linked_members=getattr(self.cfg, "telegram_linked_members", 5000),
                 comment_threads=getattr(self.cfg, "telegram_comment_threads", 400),
                 flood_wait_budget=getattr(self.cfg, "telegram_flood_wait_budget", 240),
+                max_flood_wait=getattr(self.cfg, "telegram_max_flood_wait", 120),
                 linked_groups=getattr(self.cfg, "telegram_linked_groups", 25),
                 related_cards=getattr(self.cfg, "telegram_related_cards", 60),
                 recommendations=getattr(self.cfg, "telegram_recommendations", 10),

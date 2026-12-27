@@ -2057,3 +2057,74 @@ class TestParticipantsBudget:
         source._client = FakeClient()
 
         assert asyncio.run(source._fetch_participants(SimpleNamespace(), 100)) == []
+
+
+class TestFloodWaitBudget:
+    """Бюджет ожидания при флуд-паузах Telegram."""
+
+    @staticmethod
+    def _source():
+        source = object.__new__(TelegramMTProtoSource)
+        source._flood_wait_budget = 3600
+        source._flood_wait_spent = 0
+        source._max_flood_wait = 900
+        source.notes = []
+        return source
+
+    def test_budget_resets_between_runs(self):
+        """Долгий прогон не должен выбирать терпение следующего."""
+        source = self._source()
+        source._flood_wait_spent = 3600
+        source.reset_run_budget()
+        assert source._flood_wait_spent == 0
+
+    def test_long_pause_is_waited_out(self, monkeypatch):
+        """Пауза длиннее 120 с ждётся, если настройка это разрешает."""
+        import asyncio
+
+        slept = []
+
+        async def fake_sleep(seconds):
+            slept.append(seconds)
+
+        monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+
+        class FakeFlood:
+            seconds = 300
+
+        source = self._source()
+        assert asyncio.run(source._flood_pause(FakeFlood())) is True
+        assert slept == [300]
+        assert source._flood_wait_spent == 300
+
+    def test_pause_longer_than_limit_is_refused(self, monkeypatch):
+        """Пауза длиннее настроенного максимума — этап завершается."""
+        import asyncio
+
+        async def fake_sleep(seconds):
+            raise AssertionError("ждать нельзя")
+
+        monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+
+        class FakeFlood:
+            seconds = 1000
+
+        source = self._source()
+        assert asyncio.run(source._flood_pause(FakeFlood())) is False
+        assert source._flood_wait_spent == 0
+
+    def test_budget_exhaustion_stops_waiting(self, monkeypatch):
+        """Исчерпанный бюджет ожидания больше не растягивает прогон."""
+        import asyncio
+
+        async def fake_sleep(seconds):
+            raise AssertionError("ждать нельзя")
+
+        monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+
+        class FakeFlood:
+            seconds = 120
+
+        source = self._source()
+        source._flood_wait_spent = 3600
+        assert asyncio.run(source._flood_pause(FakeFlood())) is False

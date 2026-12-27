@@ -228,6 +228,7 @@ def cmd_telegram(args: argparse.Namespace, cfg: Config) -> int:
                     linked_members=getattr(cfg, "telegram_linked_members", 5000),
                     comment_threads=getattr(cfg, "telegram_comment_threads", 400),
                     flood_wait_budget=getattr(cfg, "telegram_flood_wait_budget", 240),
+                    max_flood_wait=getattr(cfg, "telegram_max_flood_wait", 120),
                     linked_groups=getattr(cfg, "telegram_linked_groups", 25),
                     related_cards=getattr(cfg, "telegram_related_cards", 60),
                     recommendations=getattr(cfg, "telegram_recommendations", 10),

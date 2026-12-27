@@ -398,6 +398,7 @@ class TelegramMTProtoSource(BaseSource):
         linked_members: int = LINKED_MEMBERS,
         comment_threads: int = COMMENT_THREADS,
         flood_wait_budget: int = FLOOD_WAIT_BUDGET,
+        max_flood_wait: int = MAX_FLOOD_WAIT,
         linked_groups: int = LINKED_GROUPS,
         related_cards: int = RELATED_CARDS,
         recommendations: int = RECOMMENDATIONS,
@@ -480,6 +481,9 @@ class TelegramMTProtoSource(BaseSource):
         # обрывала сбор, и списки участников оставались неполными.
         self._flood_wait_budget = max(0, int(flood_wait_budget))
         self._flood_wait_spent = 0
+        # Максимальная пауза, которую готовы переждать за один раз: бывает
+        # и 300-900 секунд, а такие паузы раньше обрывали этап целиком.
+        self._max_flood_wait = max(1, int(max_flood_wait))
         # Сколько групп обсуждений связанных каналов обходить: в них пишут
         # подписчики этих каналов, а список подписчиков самого канала закрыт.
         self._linked_groups = max(0, int(linked_groups))
@@ -787,10 +791,29 @@ class TelegramMTProtoSource(BaseSource):
 
         return self._run(_work())  # type: ignore[return-value]
 
+    def reset_run_budget(self) -> None:
+        """Обнулить счётчик ожидания при флуд-паузах.
+
+        Источник живёт дольше одного прогона, а бюджет ожидания общий:
+        первый долгий прогон выбирал его целиком, и следующий начинал с
+        нуля терпения — каждая пауза Telegram обрывала этап, и списки
+        участников, комментарии, реакции и биографии оставались пустыми.
+        """
+        self._flood_wait_spent = 0
+
     def iter_items(self, source: Source, limit: int = 500) -> Iterator[RawItem]:
         username = source.key
 
         async def _work() -> list[RawItem]:
+            self.reset_run_budget()
+            logger.info(
+                "Сбор «%s»: ожидание при флуд-паузах %s с (за раз до %s с), "
+                "бюджет списка участников %s с",
+                username,
+                self._flood_wait_budget,
+                getattr(self, "_max_flood_wait", MAX_FLOOD_WAIT),
+                getattr(self, "_participants_seconds", PARTICIPANTS_SECONDS),
+            )
             await self._ensure_connected()
             if not await self._client.is_user_authorized():
                 raise RuntimeError(
@@ -2199,7 +2222,8 @@ class TelegramMTProtoSource(BaseSource):
         import asyncio  # noqa: PLC0415 - локальный импорт: нужен только здесь
 
         seconds = int(getattr(exc, "seconds", 0) or 0)
-        if seconds <= 0 or seconds > MAX_FLOOD_WAIT:
+        max_wait = int(getattr(self, "_max_flood_wait", MAX_FLOOD_WAIT) or MAX_FLOOD_WAIT)
+        if seconds <= 0 or seconds > max_wait:
             return False
         budget = int(getattr(self, "_flood_wait_budget", 0) or 0)
         spent = int(getattr(self, "_flood_wait_spent", 0) or 0)
