@@ -368,6 +368,13 @@ if not SERVEO_HOSTNAME and SERVEO_HOSTNAME_FILE.exists():
 #: Запасное зарезервированное имя. Зарезервированное имя занимает один сеанс:
 #: если основной и запасной туннели попросят одно и то же имя, serveo отдаст
 #: второму сеансу адрес без сервера. Поэтому у запасного туннеля своё имя.
+#: Держать ли запасной туннель serveo. Serveo держит только одну сессию на
+#: аккаунт: новый сеанс вытесняет предыдущий. Запасной туннель
+#: пересоздавался каждые 45-60 секунд и каждым разом выбивал основную
+#: сессию — а в основной адрес вшит опубликованный Mini App. Второй канал
+#: теперь ngrok: он работает рядом и сессии serveo не мешает.
+SERVE_BACKUP = _env_value("CH_SUPERVISOR_SERVE_BACKUP").strip().lower() not in (
+    "0", "off", "no", "false", "нет", "выкл")
 SERVEO_BACKUP_HOSTNAME_FILE = DATA / "serveo_backup_hostname.txt"
 SERVEO_BACKUP_HOSTNAME = os.environ.get("CH_SERVEO_BACKUP_HOSTNAME", "").strip()
 if not SERVEO_BACKUP_HOSTNAME and SERVEO_BACKUP_HOSTNAME_FILE.exists():
@@ -1154,7 +1161,7 @@ def serveo_address(port: int, state: dict) -> str:
     address = ""
     # Две попытки: сервис бывает нетороплив, а повисший ssh-сеанс надо гасить —
     # иначе следующий сеанс адрес не выдаст.
-    for attempt in range(1, 3):
+    for attempt in range(1, 4):
         deadline = time.time() + SERVEO_ADDRESS_TIMEOUT // 2
         while time.time() < deadline:
             time.sleep(2)
@@ -1170,7 +1177,7 @@ def serveo_address(port: int, state: dict) -> str:
             process.kill()
         except OSError:
             pass
-        if attempt == 1:
+        if attempt < 3:
             process, serveo_log = start_serveo_tunnel(port)
             state["tunnel"] = process
             state["serveo_log"] = serveo_log
@@ -1178,7 +1185,7 @@ def serveo_address(port: int, state: dict) -> str:
         state["serveo_failures"] = int(state.get("serveo_failures") or 0) + 1
         state["serveo_next_attempt"] = time.time() + SERVEO_RETRY_SECONDS
         return ""
-    if not address_works(address, timeout=60):
+    if not address_works(address, timeout=150):
         log("туннель (serveo) не отвечает")
         state["serveo_failures"] = int(state.get("serveo_failures") or 0) + 1
         state["serveo_next_attempt"] = time.time() + SSH_RETRY_SECONDS
@@ -1251,12 +1258,22 @@ def ensure_tunnel(port: int, state: dict) -> None:
     # Если пауза назначена — ждём её; иначе первые попытки идут подряд.
     serveo_due = (serveo_failures < 3 and not serveo_next) or time.time() >= serveo_next
     if process is not None and process.poll() is None:
-        # Живой запасной туннель — не повод забывать про основной: пока
-        # localhost.run режет страницу, телефон показывает «сервер недоступен».
-        # Поэтому serveo пробуем и при живом запасном.
-        if not (kind == "ssh" and serveo_due):
+        # Туннель жив, но опубликованный адрес может быть не тем, что работает.
+        # В опубликованной странице Mini App вшит постоянный адрес serveo:
+        # если основным встал другой туннель, serveo надо вернуть — иначе
+        # страница открывается, а API не отвечает. Не чаще раза в минуту,
+        # чтобы сессии serveo не вытесняли друг друга.
+        published = read_url()
+        need_serveo = (
+            kind != "serveo"
+            and "serveousercontent.com" in published
+            and time.time() >= float(state.get("serveo_retry_at") or 0)
+        )
+        if not ((kind == "ssh" and serveo_due) or need_serveo):
             return
-        log("запасной туннель живой, но пробую основной (serveo)")
+        if need_serveo:
+            state["serveo_retry_at"] = time.time() + SERVEO_RESTART_PAUSE
+        log("туннель на месте, но возвращаю serveo (постоянный адрес Mini App)")
     elif process is not None:
         log(f"туннель упал (код {process.returncode}) — поднимаю заново")
         if kind == "serveo":
@@ -1595,7 +1612,7 @@ def run(port: int, limit: int, interval: int) -> int:
             # Запасной туннель держим постоянно: он перекрывает десятиминутный
             # срок жизни анонимной сессии serveo, и телефон всегда найдёт живой
             # адрес, даже если основной только что умер.
-            if time.time() >= next_backup_check:
+            if SERVE_BACKUP and time.time() >= next_backup_check:
                 next_backup_check = time.time() + 45
                 if server_health(port, timeout=30):
                     ensure_backup_tunnel(port, state)
